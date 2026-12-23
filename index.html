@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Go — 9×9 Two-Player Board Game</title>
+  <meta name="description" content="Mobile-first client-only Go for two players. 9×9 or 13×13 pass-and-play, captures, ko rule, Chinese scoring with komi, undo, and stats — no account, plays offline." />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles/tokens.css?v=20261223-go00001" />
+  <link rel="stylesheet" href="src/styles/app.css?v=20261223-go00001" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Go" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i class="mini-stone black"></i><i class="mini-stone white"></i></span>
+        <div><div class="brand-name">Go</div><div class="brand-sub">Surround territory, two players</div></div>
+      </div>
+      <div class="topbar-actions">
+        <button id="stats-btn" class="icon-btn" aria-label="Statistics" title="Statistics">▦</button>
+        <button id="rules-btn" class="icon-btn" aria-label="How to play" title="How to play">?</button>
+        <button id="theme-btn" class="icon-btn" aria-label="Cycle theme" title="Theme">◐</button>
+        <button id="sound-btn" class="icon-btn" aria-label="Toggle sound" title="Sound">♪</button>
+      </div>
+    </header>
+
+    <section class="players" aria-label="Players and captures">
+      <div class="player-card" id="card-black">
+        <span class="stone-chip black" aria-hidden="true"></span>
+        <input id="name-black" class="name-input" value="Black" maxlength="16" aria-label="Black player name" />
+        <span class="player-score" id="cap-black" title="Stones captured">0</span>
+      </div>
+      <div class="turn-label" id="turn-label">Black to move</div>
+      <div class="player-card" id="card-white">
+        <span class="stone-chip white" aria-hidden="true"></span>
+        <input id="name-white" class="name-input" value="White" maxlength="16" aria-label="White player name" />
+        <span class="player-score" id="cap-white" title="Stones captured">0</span>
+      </div>
+    </section>
+    <p class="cap-note">Numbers are captured stones. White gets 7.5 komi at scoring.</p>
+
+    <main class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Go board"></div>
+      <div id="scoring-bar" class="scoring-bar" hidden>
+        <p><strong>Scoring.</strong> Tap any dead stones to mark them (tap again to unmark), agree together, then confirm. Disagree? Resume play.</p>
+        <div class="win-actions">
+          <button id="confirm-score-btn" class="btn btn-primary">Confirm score</button>
+          <button id="resume-btn" class="btn btn-secondary">Resume play</button>
+        </div>
+        <p id="live-score" class="live-score"></p>
+      </div>
+      <div id="over-overlay" class="overlay" hidden>
+        <p class="win-title" id="over-title">Game over</p>
+        <p class="win-detail" id="over-detail"></p>
+        <div class="win-actions">
+          <button id="rematch-btn" class="btn btn-primary">Rematch</button>
+          <button id="review-btn" class="btn btn-secondary">Review board</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="controls">
+      <div class="tool-row">
+        <button id="pass-btn" class="tool-btn">⇥<span>Pass</span></button>
+        <button id="undo-btn" class="tool-btn">↩<span>Undo</span></button>
+        <button id="size-btn" class="tool-btn">▦<span>Board</span><em id="size-state">9×9</em></button>
+        <button id="resign-btn" class="tool-btn">⚑<span>Resign</span></button>
+        <button id="restart-btn" class="tool-btn">⟲<span>Restart</span></button>
+      </div>
+      <details class="history-box">
+        <summary>Move history <span id="move-count"></span></summary>
+        <ol id="history" class="history"></ol>
+      </details>
+    </section>
+
+    <footer class="foot">Client-only — game and stats stay in your browser.</footer>
+  </div>
+
+  <dialog id="rules-dialog" class="sheet">
+    <h2>How to play Go</h2>
+    <p>Two players take turns placing stones on the <strong>intersections</strong> of the lines. Black moves first. The goal is to surround more territory than your opponent. 9×9 is the friendly learning size; tap <strong>Board</strong> for 13×13.</p>
+    <ul>
+      <li><strong>Liberties:</strong> the empty points directly next to a stone or connected group. Stones connect up/down/left/right, never diagonally.</li>
+      <li><strong>Capture:</strong> fill the last liberty of an enemy group and those stones come off the board. The numbers above the board count captures.</li>
+      <li><strong>No suicide:</strong> you can't play a stone that would have no liberties — unless it captures.</li>
+      <li><strong>Ko:</strong> you can't immediately recapture a single stone in a way that repeats the board. Play somewhere else first, then come back.</li>
+      <li><strong>Eyes live:</strong> a group with two separate empty points inside can never be captured. One eye is not enough.</li>
+      <li><strong>Pass</strong> when no move helps you. Two passes in a row end the game and start scoring.</li>
+      <li><strong>Scoring (Chinese rules):</strong> tap dead stones to mark them, agree, and confirm. Your score is your living stones plus the empty points only you surround. White adds 7.5 <em>komi</em> for moving second, so there are no draws.</li>
+      <li><strong>Resign</strong> when the game is clearly lost — it's good manners, not giving up early.</li>
+    </ul>
+    <h3>First-game tips</h3>
+    <ul>
+      <li>Corners first, then sides, then center — territory is cheapest at the edges.</li>
+      <li>Keep your stones connected; a group shares liberties.</li>
+      <li>Before playing, ask: does this threaten a capture, defend one, or claim space?</li>
+    </ul>
+    <h3>Install on your phone</h3>
+    <ul>
+      <li><strong>Android:</strong> Tap <strong>Install app</strong> when it appears, or open the browser menu and choose <strong>Install app</strong>.</li>
+      <li><strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.</li>
+      <li><strong>Desktop Chrome / Edge:</strong> Click the install icon in the address bar.</li>
+    </ul>
+    <p>Installed, the game opens full-screen and works offline. Your stats stay on this device.</p>
+    <button class="btn btn-primary" data-close>Got it</button>
+  </dialog>
+
+  <dialog id="stats-dialog" class="sheet">
+    <h2>Statistics</h2>
+    <div id="stats-body"></div>
+    <button class="btn btn-primary" data-close>Close</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="src/app.js?v=20261223-go00001"></script>
+</body>
+</html>
